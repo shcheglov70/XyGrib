@@ -10,11 +10,9 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 60
-
     defaults:
       run:
         shell: msys2 {0}
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -75,9 +73,22 @@ jobs:
       - name: Compile XyGrib
         run: cmake --build build --parallel 2
 
+      - name: Package Windows application
+        run: |
+          mkdir -p dist
+          cp build/src/XyGrib.exe dist/XyGrib.exe
+          windeployqt.exe --no-translations --release --no-opengl-sw dist/XyGrib.exe
+          ldd dist/XyGrib.exe | awk '/=> \// {print $3}' | sort -u | while IFS= read -r dll; do
+            case "$dll" in
+              /ucrt64/bin/*.dll) cp -n "$dll" dist/ ;;
+            esac
+          done
+          test -f dist/XyGrib.exe
+          test -n "$(find dist -maxdepth 1 -iname 'libopenjp2*.dll' -print -quit)"
+
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
           name: XyGrib-Windows-x64-TEST
-          path: build/
+          path: dist/
           if-no-files-found: error
