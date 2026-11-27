@@ -68,6 +68,7 @@ jobs:
             -DCMAKE_PREFIX_PATH="$EXTERNLIBS" \
             -DLIBNOVA_LIBRARY="$EXTERNLIBS/lib/libnova.a" \
             -DOPENJPEG_INCLUDE_DIR="$(cygpath -m "$(dirname "$OPENJPEG_HEADER")")" \
+            -DOPENJPEG_LIBRARIES="$EXTERNLIBS/lib/libopenjp2.dll.a" \
             -DPROJ_LIBRARIES="$EXTERNLIBS/lib/libproj.dll.a" \
             -DGEN_TRANSLATIONS=OFF
 
