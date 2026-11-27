@@ -1,11 +1,8 @@
 name: Build XyGrib Windows x64
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: windows-latest
@@ -16,7 +13,6 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Install build environment
         uses: msys2/setup-msys2@v2
         with:
@@ -42,20 +38,18 @@ jobs:
             mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-libpng
             mingw-w64-ucrt-x86_64-libaec
-
       - name: Build libnova
         run: |
           git clone --depth 1 https://github.com/JohannesBuchner/libnova.git libnova-src
           cd libnova-src
           sed -i '/^struct timeval[[:space:]]*$/,/^};/d' src/libnova/ln_types.h
           sed -i '/^struct timezone[[:space:]]*$/,/^};/d' src/libnova/ln_types.h
-          sed -i 's/gmt = gmtime(\&tv.tv_sec);/time_t seconds = (time_t)tv.tv_sec; gmt = gmtime(\&seconds);/' src/julian_day.c
-          sed -i '/^[[:space:]]*#[[:space:]]*define[[:space:]]\+cbrt(/d' src/libnova/utility.h
+          sed -i 's/gmt = gmtime(&tv.tv_sec);/time_t seconds = (time_t)tv.tv_sec; gmt = gmtime(&seconds);/' src/julian_day.c
+          sed -i '/^[[:space:]]*#[[:space:]]*define[[:space:]]+cbrt(/d' src/libnova/utility.h
           autoreconf -fi
           ./configure --prefix=/ucrt64 --disable-shared --enable-static
           make -j2
           make install
-
       - name: Configure CMake
         run: |
           export EXTERNLIBS="$(cygpath -m /ucrt64)"
@@ -70,10 +64,8 @@ jobs:
             -DOPENJPEG_LIBRARIES="$EXTERNLIBS/lib/libopenjp2.dll.a" \
             -DPROJ_LIBRARIES="$EXTERNLIBS/lib/libproj.dll.a" \
             -DGEN_TRANSLATIONS=OFF
-
       - name: Compile XyGrib
         run: cmake --build build --parallel 2
-
       - name: Package Windows application
         run: |
           mkdir -p dist
@@ -87,9 +79,10 @@ jobs:
               /ucrt64/bin/*.dll) cp -n "$dll" dist/ ;;
             esac
           done
+          cp -R data dist/data
           test -f dist/XyGrib.exe
+          test -d dist/data/maps/gshhs
           test -n "$(find dist -maxdepth 1 -iname 'libopenjp2*.dll' -print -quit)"
-
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
