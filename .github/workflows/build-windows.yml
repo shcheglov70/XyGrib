@@ -35,6 +35,7 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-qt5-base
             mingw-w64-ucrt-x86_64-qt5-tools
+            mingw-w64-ucrt-x86_64-angleproject
             mingw-w64-ucrt-x86_64-openjpeg2
             mingw-w64-ucrt-x86_64-proj
             mingw-w64-ucrt-x86_64-bzip2
@@ -77,10 +78,7 @@ jobs:
         run: |
           mkdir -p dist
           cp build/src/XyGrib.exe dist/XyGrib.exe
-          if [[ -x /ucrt64/bin/qmake-qt5.exe ]]; then
-            cp /ucrt64/bin/qmake-qt5.exe /ucrt64/bin/qmake.exe
-          fi
-          windeployqt-qt5.exe --no-translations --release --no-opengl-sw dist/XyGrib.exe
+          windeployqt.exe --no-translations --release --no-opengl-sw dist/XyGrib.exe
           ldd dist/XyGrib.exe | awk '/=> \// {print $3}' | sort -u | while IFS= read -r dll; do
             case "$dll" in
               /ucrt64/bin/*.dll) cp -n "$dll" dist/ ;;
