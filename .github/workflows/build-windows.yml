@@ -48,6 +48,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/JohannesBuchner/libnova.git libnova-src
           cd libnova-src
+          sed -i '/^struct timeval[[:space:]]*$/,/^};/d' src/libnova/ln_types.h
           autoreconf -fi
           ./configure --prefix=/ucrt64 --disable-shared --enable-static
           make -j2
