@@ -45,7 +45,7 @@ jobs:
           sed -i '/^struct timeval[[:space:]]*$/,/^};/d' src/libnova/ln_types.h
           sed -i '/^struct timezone[[:space:]]*$/,/^};/d' src/libnova/ln_types.h
           sed -i 's/gmt = gmtime(&tv.tv_sec);/time_t seconds = (time_t)tv.tv_sec; gmt = gmtime(&seconds);/' src/julian_day.c
-          sed -i '/^[[:space:]]*#[[:space:]]*define[[:space:]]+cbrt(/d' src/libnova/utility.h
+          sed -i '/^[[:space:]]*#[[:space:]]*define[[:space:]][[:space:]]*cbrt(/d' src/libnova/utility.h
           autoreconf -fi
           ./configure --prefix=/ucrt64 --disable-shared --enable-static
           make -j2
