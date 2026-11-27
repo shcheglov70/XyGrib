@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     defaults:
       run:
@@ -22,29 +22,44 @@ jobs:
       - name: Install build environment
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-qt5-base
-            mingw-w64-x86_64-qt5-tools
-            mingw-w64-x86_64-libnova
-            mingw-w64-x86_64-openjpeg2
-            mingw-w64-x86_64-proj
-            mingw-w64-x86_64-bzip2
-            mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-libpng
-            mingw-w64-x86_64-libaec
+            base-devel
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt5-base
+            mingw-w64-ucrt-x86_64-qt5-tools
+            mingw-w64-ucrt-x86_64-openjpeg2
+            mingw-w64-ucrt-x86_64-proj
+            mingw-w64-ucrt-x86_64-bzip2
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-libaec
+
+      - name: Build libnova
+        run: |
+          git clone --depth 1 https://github.com/JohannesBuchner/libnova.git libnova-src
+          cd libnova-src
+          autoreconf -fi
+          ./configure --prefix=/ucrt64 --disable-shared --enable-static
+          make -j2
+          make install
 
       - name: Configure CMake
         run: |
-          export EXTERNLIBS=/mingw64
+          export EXTERNLIBS="$(cygpath -m /ucrt64)"
+          OPENJPEG_HEADER=$(find /ucrt64/include -name openjpeg.h -print -quit)
+          test -n "$OPENJPEG_HEADER"
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-            -DCMAKE_PREFIX_PATH=/mingw64 \
+            -DCMAKE_PREFIX_PATH="$EXTERNLIBS" \
+            -DLIBNOVA_LIBRARY="$EXTERNLIBS/lib/libnova.a" \
+            -DOPENJPEG_INCLUDE_DIR="$(cygpath -m "$(dirname "$OPENJPEG_HEADER")")" \
+            -DPROJ_LIBRARIES="$EXTERNLIBS/lib/libproj.dll.a" \
             -DGEN_TRANSLATIONS=OFF
 
       - name: Compile XyGrib
