@@ -1,0 +1,58 @@
+name: Build XyGrib Windows x64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build environment
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-qt5-base
+            mingw-w64-x86_64-qt5-tools
+            mingw-w64-x86_64-libnova
+            mingw-w64-x86_64-openjpeg2
+            mingw-w64-x86_64-proj
+            mingw-w64-x86_64-bzip2
+            mingw-w64-x86_64-zlib
+            mingw-w64-x86_64-libpng
+            mingw-w64-x86_64-libaec
+
+      - name: Configure CMake
+        run: |
+          export EXTERNLIBS=/mingw64
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_PREFIX_PATH=/mingw64 \
+            -DGEN_TRANSLATIONS=OFF
+
+      - name: Compile XyGrib
+        run: cmake --build build --parallel 2
+
+      - name: Upload test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: XyGrib-Windows-x64-TEST
+          path: build/
+          if-no-files-found: error
